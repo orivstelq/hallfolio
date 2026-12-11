@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#f4f3eb">
+  <title>Hallfolio — Indoor routing studio</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wordmark"><span class="mark" aria-hidden="true"></span>Hallfolio</div>
+    <div class="files">
+      <button id="import" type="button">Import plan</button>
+      <button id="export" type="button">Export JSON</button>
+      <input id="file" type="file" accept=".json,application/json" hidden aria-label="Hallfolio plan file">
+    </div>
+  </header>
+
+  <main>
+    <header class="titlebar">
+      <div><p class="section-name">Indoor routing studio</p><h1 id="title"></h1></div>
+      <div class="modes" role="group" aria-label="Workspace mode">
+        <button id="plan-mode" type="button" aria-pressed="true">Plan route</button>
+        <button id="edit-mode" type="button" aria-pressed="false">Edit plan</button>
+      </div>
+    </header>
+    <p id="status" class="status" role="status"></p>
+
+    <div class="workspace">
+      <section class="map-panel" aria-labelledby="floor-heading">
+        <header class="map-header">
+          <div><p class="section-name">Floor plan</p><h2 id="floor-heading"></h2></div>
+          <div id="floors" class="floors" role="group" aria-label="Floors"></div>
+        </header>
+        <div class="diagram" id="diagram"></div>
+        <footer class="map-footer">
+          <span id="map-summary"></span>
+          <div class="legend" aria-label="Map legend">
+            <span><i class="route-line" aria-hidden="true"></i> Route</span>
+            <span><i class="closed-line" aria-hidden="true"></i> Closed</span>
+          </div>
+        </footer>
+      </section>
+
+      <section id="routing" class="side" aria-labelledby="route-heading">
+        <h2 id="route-heading">Route planner</h2>
+        <form id="route-form">
+          <label for="origin">From</label>
+          <select id="origin" name="origin"></select>
+          <label for="destination">To</label>
+          <select id="destination" name="destination"></select>
+          <fieldset>
+            <legend>Route constraints</legend>
+            <label class="check" for="step-free"><input id="step-free" type="checkbox" checked> Step-free only</label>
+            <label for="width">Minimum clear width (cm)</label>
+            <input id="width" type="number" min="10" max="2000" step="1" inputmode="numeric" placeholder="Any width">
+          </fieldset>
+        </form>
+        <div id="route-result" aria-live="polite"></div>
+        <p class="scope">Routes use data recorded in this plan. Confirm conditions with the venue before travel.</p>
+      </section>
+
+      <section id="editing" class="side" aria-labelledby="edit-heading" hidden>
+        <h2 id="edit-heading">Edit plan</h2>
+        <div class="tools" aria-label="Plan actions">
+          <button type="button" id="rename">Rename plan</button>
+          <button type="button" id="new">New plan</button>
+          <button type="button" id="sample">Load sample</button>
+        </div>
+        <div class="editor-section">
+          <div class="editor-title"><h3>Floors</h3><button type="button" id="add-floor">Add floor</button></div>
+          <div id="edit-floors"></div>
+        </div>
+        <div class="editor-section">
+          <div class="editor-title"><h3>Places on this floor</h3><button type="button" id="add-place">Add place</button></div>
+          <div id="edit-places"></div>
+        </div>
+        <div class="editor-section">
+          <div class="editor-title"><h3>Connections</h3><button type="button" id="add-connection">Add connection</button></div>
+          <div id="edit-connections"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="editor" aria-labelledby="editor-heading">
+    <form id="editor-form">
+      <h2 id="editor-heading"></h2>
+      <div id="editor-fields"></div>
+      <p id="editor-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" id="delete" class="danger">Delete</button>
+        <button type="button" id="cancel">Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,117 @@
+import { readFile } from 'node:fs/promises';
+import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+async function checkAccessibility(page) {
+  const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  expect(result.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) }))).toEqual([]);
+}
+
+test('desktop routes across a floor, diagnoses a live elevator closure, and exports the plan', async ({ page }, info) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/');
+  const route = page.getByRole('region', { name: 'Route result' });
+  await expect(route.getByRole('heading', { name: 'Step-free route', exact: true })).toBeVisible();
+  await expect(route.getByText('54 m', { exact: true })).toBeVisible();
+  await checkAccessibility(page);
+  await page.screenshot({ path: info.outputPath('hallfolio-desktop.png'), fullPage: true });
+
+  await route.getByRole('button', { name: 'Upper floor' }).click();
+  await expect(page.getByRole('heading', { name: 'Upper floor', exact: true })).toBeVisible();
+  await expect(page.getByRole('img', { name: /Upper floor diagram/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Edit plan', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit West elevator', exact: true }).click();
+  await page.getByLabel('Closure reason').fill('Scheduled inspection');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Plan route', exact: true }).click();
+  await expect(route.getByRole('heading', { name: 'No step-free route' })).toBeVisible();
+  await expect(route.getByText('Closed · Scheduled inspection', { exact: true })).toBeVisible();
+  await expect(route.getByText('North stairs')).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath('hallfolio-closure.png'), fullPage: true });
+
+  await page.getByLabel('Step-free only').uncheck();
+  await expect(route.getByText('49 m', { exact: true })).toBeVisible();
+  await expect(route.getByText('North stairs', { exact: true })).toBeVisible();
+  const downloaded = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export JSON' }).click();
+  const file = await downloaded;
+  expect(file.suggestedFilename()).toBe('hallfolio-plan.json');
+  const document = JSON.parse(await readFile(await file.path(), 'utf8'));
+  expect(document.connections.find(edge => edge.id === 'west-lift').closure).toBe('Scheduled inspection');
+
+  await page.reload();
+  await expect(route.getByRole('heading', { name: 'No step-free route' })).toBeVisible();
+  await route.getByRole('button', { name: 'Inspect West elevator' }).click();
+  await page.getByLabel('Closure reason').clear();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Plan route', exact: true }).click();
+  await expect(route.getByText('54 m', { exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('narrow layout imports a user plan, edits it, and checks width evidence', async ({ browser }, info) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    baseURL: 'http://127.0.0.1:8079' });
+  try {
+    await page.goto('/');
+    const upload = page.locator('#file');
+    await upload.setInputFiles({ name: 'invalid.json', mimeType: 'application/json', buffer: Buffer.from([0xff, 0xfe]) });
+    await expect(page.getByRole('status')).toHaveText('Use a UTF-8 JSON plan file.');
+    await expect(page.getByRole('heading', { name: 'Alder Branch Library' })).toBeVisible();
+
+    page.once('dialog', confirm => confirm.accept());
+    await upload.setInputFiles('examples/community-center.json');
+    await expect(page.getByRole('heading', { name: 'Birch Community Center' })).toBeVisible();
+    const route = page.getByRole('region', { name: 'Route result' });
+    await expect(route.getByText('22 m', { exact: true })).toBeVisible();
+    await page.getByLabel('Minimum clear width (cm)').fill('91');
+    await expect(route.getByText('90 cm clear width is below 91 cm')).toBeVisible();
+    await page.getByLabel('Minimum clear width (cm)').fill('90');
+    await expect(route.getByText('22 m', { exact: true })).toBeVisible();
+    await checkAccessibility(page);
+    const fits = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+    expect(fits).toBe(true);
+    await page.screenshot({ path: info.outputPath('hallfolio-mobile.png'), fullPage: true });
+
+    await page.getByRole('button', { name: 'Edit plan', exact: true }).click();
+    await page.getByRole('button', { name: 'Add floor', exact: true }).click();
+    await page.getByLabel('Floor name').fill('Workshop level');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Workshop level' })).toBeVisible();
+    await page.getByRole('button', { name: 'Add place', exact: true }).click();
+    await page.getByLabel('Place name').fill('Ceramics workshop');
+    await page.getByLabel('X coordinate').fill('62');
+    await page.getByLabel('Y coordinate').fill('24');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Edit Ceramics workshop' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Add connection', exact: true }).click();
+    await page.getByLabel('Connection name').fill('Workshop ramp');
+    await page.getByLabel('Connection type').selectOption('ramp');
+    await page.getByLabel('Second place').selectOption('terrace');
+    await page.getByLabel('Step-free status').selectOption('yes');
+    await page.getByLabel('Distance (m)').fill('20');
+    await page.getByLabel('Clear width (cm)').fill('95');
+    await page.getByLabel('Data source or survey note').fill('Fixture measurement');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Edit Workshop ramp' })).toBeVisible();
+    await page.getByRole('button', { name: 'Plan route', exact: true }).click();
+    await page.getByLabel('To', { exact: true }).selectOption({ label: 'Ceramics workshop' });
+    await expect(route.getByText('42 m', { exact: true })).toBeVisible();
+    await expect(route.getByText('Workshop ramp', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Edit plan', exact: true }).click();
+    page.once('dialog', confirm => confirm.accept());
+    await page.getByRole('button', { name: 'New plan', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Untitled plan' })).toBeVisible();
+    await expect(page.getByText('No places on this floor', { exact: true })).toBeVisible();
+  } finally { await page.close(); }
+});
+
+test('server only exposes fixed loopback assets', async ({ request }) => {
+  expect((await request.get('/')).headers()['content-security-policy']).toContain("default-src 'none'");
+  expect((await request.get('/package.json')).status()).toBe(404);
+  expect((await request.post('/')).status()).toBe(405);
+  expect((await request.get('/', { headers: { Host: 'hallfolio.invalid:8079' } })).status()).toBe(421);
+});
