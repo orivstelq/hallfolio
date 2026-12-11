@@ -2,6 +2,10 @@
 
 Hallfolio is a local editor for schematic indoor floor plans. Enter places and connections, compare regular and step-free routes, and see which closed or unrecorded connections prevent a route.
 
+![Desktop route planner with the 54 m step-free route highlighted on the ground floor](docs/screenshots/desktop.png)
+
+[Elevator closure](docs/screenshots/elevator-closure.png) · [Narrow layout](docs/screenshots/narrow.png)
+
 ## Run
 
 Install Node.js 24 or newer, clone the repository, and start the loopback server. The editor has no runtime dependencies.
