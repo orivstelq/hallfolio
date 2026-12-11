@@ -67,10 +67,12 @@ export function drawMap(plan, floor, route, chosen) {
     const labelOffset = y > 520 ? -32 : items ? 51 : 38;
     group.append(element('text', { x: dx, y: labelOffset, class: 'place-label' }, compact(place.name)));
     map.append(group);
-    for (const [i, item] of (items ?? []).sort((a, b) => a.priority - b.priority).slice(0, 3).entries()) {
-      const offset = Math.min(936 - x, 26 + 44 * i);
+    const markers = (items ?? []).sort((a, b) => a.priority - b.priority).slice(0, 3);
+    const span = 44 * (markers.length - 1);
+    const firstMarker = x + 26 + span <= 943 ? x + 26 : x - 26 - span;
+    for (const [i, item] of markers.entries()) {
       const marker = element('g', { 'data-connection': item.edge.id, class: item.classes,
-        transform: 'translate(' + (x + offset) + ' ' + (y - 25) + ')' });
+        transform: 'translate(' + (firstMarker + 44 * i) + ' ' + (y - 25) + ')' });
       marker.append(element('title', {}, connectionKinds[item.edge.kind] + ' · ' + item.edge.name),
         element('rect', { x: -15, y: -16, width: 30, height: 32, rx: 3, class: 'lift-marker' }),
         element('text', { x: 0, y: 7, class: 'marker-letter' }, symbols[item.edge.kind]));

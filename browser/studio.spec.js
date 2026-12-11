@@ -52,8 +52,9 @@ test('desktop routes across a floor, diagnoses a live elevator closure, and expo
 });
 
 test('narrow layout imports a user plan, edits it, and checks width evidence', async ({ browser }, info) => {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
     baseURL: 'http://127.0.0.1:8079' });
+  const page = await context.newPage();
   try {
     await page.goto('/');
     const upload = page.locator('#file');
@@ -83,7 +84,7 @@ test('narrow layout imports a user plan, edits it, and checks width evidence', a
     await expect(page.getByRole('heading', { name: 'Workshop level' })).toBeVisible();
     await page.getByRole('button', { name: 'Add place', exact: true }).click();
     await page.getByLabel('Place name').fill('Ceramics workshop');
-    await page.getByLabel('X coordinate').fill('62');
+    await page.getByLabel('X coordinate').fill('100');
     await page.getByLabel('Y coordinate').fill('24');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Edit Ceramics workshop' })).toBeVisible();
@@ -98,6 +99,22 @@ test('narrow layout imports a user plan, edits it, and checks width evidence', a
     await page.getByLabel('Data source or survey note').fill('Fixture measurement');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Edit Workshop ramp' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Add connection', exact: true }).click();
+    await page.getByLabel('Connection name').fill('Workshop elevator');
+    await page.getByLabel('Connection type').selectOption('elevator');
+    await page.getByLabel('Second place').selectOption('terrace');
+    await page.getByLabel('Step-free status').selectOption('yes');
+    await page.getByLabel('Distance (m)').fill('19');
+    await page.getByLabel('Clear width (cm)').fill('95');
+    await page.getByLabel('Closure reason').fill('Service check');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Edit Workshop elevator' })).toBeVisible();
+    const markers = page.locator('#diagram [data-connection]');
+    await expect(markers).toHaveCount(2);
+    const positions = await markers.evaluateAll(items => items.map(item => item.getAttribute('transform')));
+    expect(new Set(positions).size).toBe(2);
+
     await page.getByRole('button', { name: 'Plan route', exact: true }).click();
     await page.getByLabel('To', { exact: true }).selectOption({ label: 'Ceramics workshop' });
     await expect(route.getByText('42 m', { exact: true })).toBeVisible();
@@ -107,7 +124,7 @@ test('narrow layout imports a user plan, edits it, and checks width evidence', a
     await page.getByRole('button', { name: 'New plan', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Untitled plan' })).toBeVisible();
     await expect(page.getByText('No places on this floor', { exact: true })).toBeVisible();
-  } finally { await page.close(); }
+  } finally { await context.close(); }
 });
 
 test('server only exposes fixed loopback assets', async ({ request }) => {

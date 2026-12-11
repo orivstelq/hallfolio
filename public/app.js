@@ -136,7 +136,7 @@ function unavailable(route, places) {
   });
   const onlyClosures = route.blockers?.every(leg => leg.reasons.every(reason => reason.code === 'closed'));
   const summary = route.status === 'unmapped' ? 'The two places are disconnected in the mapped plan.' :
-    onlyClosures ? 'This route would meet your access settings if these connections reopened.' :
+    onlyClosures ? 'An otherwise eligible path is blocked by the closures below.' :
       'These connections block a mapped path between the chosen places.';
   return node('section', { class: 'route-box blocked', 'aria-label': 'Route result' },
     node('h3', {}, stepFree.checked ? 'No step-free route' : 'No route with these settings'),
