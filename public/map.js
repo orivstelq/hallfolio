@@ -35,11 +35,13 @@ export function drawMap(plan, floor, route, chosen) {
     const to = nodes.get(edge.to);
     if (from.floor !== floor && to.floor !== floor) continue;
     const active = edgesOnRoute.has(edge.id);
-    const classes = ['map-edge', active ? 'routed' : '', edge.closure || blocked.has(edge.id) ? 'closed' : ''].join(' ');
+    const status = edge.closure ? 'closed' : blocked.has(edge.id) ? 'excluded' : '';
+    const classes = ['map-edge', active ? 'routed' : '', status].join(' ');
     if (from.floor !== to.floor) {
       const here = from.floor === floor ? from : to;
       const items = landmarks.get(here.id) ?? [];
-      items.push({ edge, classes, active });
+      const priority = active ? 0 : blocked.has(edge.id) ? 1 : edge.closure ? 2 : 3;
+      items.push({ edge, classes, priority });
       landmarks.set(here.id, items);
     } else {
       const [x1, y1] = point(from);
@@ -61,10 +63,11 @@ export function drawMap(plan, floor, route, chosen) {
     else if (place.kind === 'entrance') group.append(element('path', { d: 'M0 -18 L18 0 L0 18 L-18 0 Z', class: 'place-shape' }));
     else group.append(element('circle', { r: 10, class: 'place-shape' }));
     const items = landmarks.get(place.id);
-    const dx = Math.max(90, Math.min(910, x)) - x;
-    group.append(element('text', { x: dx, y: items ? 51 : 38, class: 'place-label' }, compact(place.name)));
+    const dx = Math.max(140, Math.min(860, x)) - x;
+    const labelOffset = y > 520 ? -32 : items ? 51 : 38;
+    group.append(element('text', { x: dx, y: labelOffset, class: 'place-label' }, compact(place.name)));
     map.append(group);
-    for (const [i, item] of (items ?? []).slice(0, 3).entries()) {
+    for (const [i, item] of (items ?? []).sort((a, b) => a.priority - b.priority).slice(0, 3).entries()) {
       const offset = Math.min(936 - x, 26 + 44 * i);
       const marker = element('g', { 'data-connection': item.edge.id, class: item.classes,
         transform: 'translate(' + (x + offset) + ' ' + (y - 25) + ')' });

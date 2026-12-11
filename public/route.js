@@ -63,7 +63,8 @@ export function planRoute(plan, start, goal, options) {
       (options.widthCm !== null && (!Number.isInteger(options.widthCm) || options.widthCm < 10 || options.widthCm > 2000))) {
     throw new Error('Minimum clear width must be a whole number from 10 to 2000 cm.');
   }
-  for (const edge of [...plan.connections].sort((a, b) => a.id.localeCompare(b.id, 'en'))) {
+  const ordered = [...plan.connections].sort((a, b) => a.id === b.id ? 0 : a.id < b.id ? -1 : 1);
+  for (const edge of ordered) {
     const reasons = blockers(edge, options);
     graph.get(edge.from).push({ from: edge.from, to: edge.to, edge, reasons });
     graph.get(edge.to).push({ from: edge.to, to: edge.from, edge, reasons });

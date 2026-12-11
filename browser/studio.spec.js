@@ -65,11 +65,12 @@ test('narrow layout imports a user plan, edits it, and checks width evidence', a
     await upload.setInputFiles('examples/community-center.json');
     await expect(page.getByRole('heading', { name: 'Birch Community Center' })).toBeVisible();
     const route = page.getByRole('region', { name: 'Route result' });
-    await expect(route.getByText('22 m', { exact: true })).toBeVisible();
+    await expect(route.locator('.distance')).toHaveText('22 m');
     await page.getByLabel('Minimum clear width (cm)').fill('91');
     await expect(route.getByText('90 cm clear width is below 91 cm')).toBeVisible();
+    await expect(page.locator('[data-connection="terrace-ramp"]')).toHaveClass(/excluded/);
     await page.getByLabel('Minimum clear width (cm)').fill('90');
-    await expect(route.getByText('22 m', { exact: true })).toBeVisible();
+    await expect(route.locator('.distance')).toHaveText('22 m');
     await checkAccessibility(page);
     const fits = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
     expect(fits).toBe(true);
