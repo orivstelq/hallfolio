@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "title": "Birch Community Center",
+  "floors": [
+    { "id": "ground", "name": "Ground floor" },
+    { "id": "roof", "name": "Terrace level" }
+  ],
+  "places": [
+    { "id": "entrance", "floor": "ground", "name": "Side entrance", "kind": "entrance", "x": 21, "y": 38 },
+    { "id": "terrace", "floor": "roof", "name": "Terrace landing", "kind": "room", "x": 66, "y": 26 }
+  ],
+  "connections": [
+    {
+      "id": "terrace-ramp",
+      "from": "entrance",
+      "to": "terrace",
+      "name": "Terrace ramp",
+      "kind": "ramp",
+      "metres": 22,
+      "stepFree": "yes",
+      "widthCm": 90,
+      "closure": "",
+      "source": "Synthetic fixture measurement"
+    }
+  ]
+}
