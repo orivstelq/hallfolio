@@ -8,12 +8,12 @@ import { sample } from './sample.js';
 const storageKey = 'hallfolio-plan-v1';
 let stored = null;
 let plan = readPlan(sample);
-let storageMessage = '';
+let protectStoredPlan = false;
 try {
   stored = localStorage.getItem(storageKey);
   if (stored !== null) plan = parsePlan(stored);
 } catch {
-  storageMessage = 'The saved plan could not be loaded. The sample is open.';
+  protectStoredPlan = true;
 }
 let floor = plan.floors[0].id;
 let editing = false;
@@ -32,6 +32,10 @@ function announce(message, problem = false) {
 }
 
 function persist(message) {
+  if (protectStoredPlan) {
+    announce('The unreadable saved plan is unchanged. Export JSON to keep these edits.', true);
+    return;
+  }
   try {
     if (localStorage.getItem(storageKey) !== stored) {
       announce('Another tab saved a plan. Export JSON to keep your changes here.', true);
@@ -178,7 +182,11 @@ $('plan-mode').addEventListener('click', () => mode(false));
 $('edit-mode').addEventListener('click', () => mode(true));
 
 function replace(input, message) {
-  if (!window.confirm('Replace the current plan? Export JSON first if you need a copy.')) return;
+  const prompt = protectStoredPlan
+    ? 'Replace the unreadable saved plan and the current plan? This will discard the saved data.'
+    : 'Replace the current plan? Export JSON first if you need a copy.';
+  if (!window.confirm(prompt)) return;
+  protectStoredPlan = false;
   origin.value = '';
   destination.value = '';
   commit(input, input.floors[0].id, message);
@@ -210,4 +218,4 @@ $('export').addEventListener('click', () => {
 });
 
 render();
-if (storageMessage) announce(storageMessage, true);
+if (protectStoredPlan) announce('The saved plan could not be loaded. Sample edits stay in this tab. Export JSON to keep them.', true);

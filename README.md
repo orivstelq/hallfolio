@@ -31,7 +31,7 @@ The **Alder Branch Library** sample gives a 54 m step-free route from the main e
 
 Select **Edit plan**, then choose **New plan** or extend the sample. Add floors and place entrances, rooms, or junctions on their schematic grid. Join two places with a corridor, doorway, ramp, stairs, or elevator. Add a measured distance and, when available, the recorded step-free status, clear width, and source note. Distance controls routing independently of the drawing. Closures remain active until cleared by the author.
 
-The current plan saves in browser storage for this origin. Export JSON before replacing it, using another port or browser, or clearing browser data. Import validates a plan before replacing the current one. The [Birch Community Center example](examples/community-center.json) demonstrates import and width filtering. See the [JSON format](docs/format.md).
+The current plan saves in browser storage for this origin. If Hallfolio cannot load a saved plan, sample edits stay in the tab. Export JSON to keep those edits. Starting a new plan, loading the sample or importing a valid plan asks before replacing unreadable data. Export JSON before replacing it, using another port or browser, or clearing browser data. Import validates a plan before replacing the current one. The [Birch Community Center example](examples/community-center.json) demonstrates import and width filtering. See the [JSON format](docs/format.md).
 
 ## Verification
 
