@@ -134,3 +134,22 @@ test('server only exposes fixed loopback assets', async ({ request }) => {
   expect((await request.post('/')).status()).toBe(405);
   expect((await request.get('/', { headers: { Host: 'hallfolio.invalid:8079' } })).status()).toBe(421);
 });
+
+test('editing the fallback sample preserves unreadable storage until confirmed replacement', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => localStorage.setItem('hallfolio-plan-v1', '{"version":'));
+  await page.reload();
+  await page.getByRole('button', { name: 'Edit plan', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit West elevator' }).click();
+  await page.getByLabel('Closure reason').fill('Inspection');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  const saved = () => page.evaluate(() => localStorage.getItem('hallfolio-plan-v1'));
+  expect(await saved()).toBe('{"version":');
+  await expect(page.getByRole('status')).toContainText('Export JSON');
+  page.once('dialog', dialog => dialog.dismiss());
+  await page.locator('#new').click();
+  expect(await saved()).toBe('{"version":');
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('#new').click();
+  expect(JSON.parse(await saved()).title).toBe('Untitled plan');
+});
